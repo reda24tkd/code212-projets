@@ -29,7 +29,7 @@ Sans Docker, les tests PostgreSQL peuvent être exécutés sur une instance éph
 
 ## 3. Jenkins et reproduction des trois versions
 
-1. Cloner le bundle fourni ou créer ton propre dépôt GitHub vide et pousser les branches/tags. Aucun push externe n'a été fait. Créer un job Pipeline from SCM, avec la branche voulue et Jenkinsfile. Jenkins peut utiliser une branche de validation dédiée sans faire échouer main.
+1. Cloner le dépôt (branches main et gitops, tags demo-*). Créer un job Pipeline from SCM, avec la branche voulue et Jenkinsfile. Jenkins peut utiliser une branche de validation dédiée sans faire échouer main.
 2. Déployer le tracker (commande précédente). Déclarer TRACKER_URL accessible à l'agent, les outils Maven/Java/Python/crane, et le secret text Jenkins pour CI_TOKEN. Créer la soumission à partir du SHA complet :
 ```bash
 python3 scripts/tracker.py submit --project code212 --commit "$(git rev-parse HEAD)"
@@ -54,7 +54,7 @@ python3 scripts/tracker.py label --id "$ID"
 ```
 Pour V3, ajouter `--unhealthy`, constater le 503 et publier `--healthy false`. Ne pas appeler label sur une version DEPLOY_FAILED. Pour un exercice sans Docker, `--mode jvm` extrait le JAR depuis l'image effectivement lue dans le registre, vérifie son SHA-256, lance Java et mesure /health. Ce mode ne constitue pas une exécution en conteneur.
 
-Argo CD : adapter repoURL dans gitops/argo/application.yaml et utiliser la branche gitops. Créer le namespace/code212-runtime Secret avec les variables runtime, sans commiter ses valeurs, et donner accès au registre aux nœuds. Appliquer l'Application ; contrôler `argocd app get code212-recipe` et `kubectl get pods -n code212 -o jsonpath='{.items[*].status.containerStatuses[*].imageID}'`. Les manifestes sont épinglés à @sha256. Revert du commit de configuration candidat puis resynchronisation et /health. Ne pas déplacer un tag pour un rollback.
+Argo CD : vérifier repoURL dans gitops/argo/application.yaml et utiliser la branche gitops. Créer le namespace/code212-runtime Secret avec les variables runtime, sans commiter ses valeurs, et donner accès au registre aux nœuds. Appliquer l'Application ; contrôler `argocd app get code212-recipe` et `kubectl get pods -n code212 -o jsonpath='{.items[*].status.containerStatuses[*].imageID}'`. Les manifestes sont épinglés à @sha256. Revert du commit de configuration candidat puis resynchronisation et /health. Ne pas déplacer un tag pour un rollback.
 Les manifestes Rollouts sont une alternative au Deployment, non à appliquer simultanément à sa place sans adapter les Services. Installer Argo Rollouts, Prometheus, relabeler `rollouts-pod-template-hash` vers le label `rollouts_pod_template_hash`, ajuster l'adresse Prometheus. 5 replicas, 20% candidat par nombre de pods (part de trafic approximative), 60s avant analyse ; fenêtre Prometheus 1 min, 3 mesures toutes les 15s, >=20 requêtes par fenêtre, p95 <=150 ms. Générer un trafic suffisant vers le service, et observer `kubectl argo rollouts get rollout code212-canary -w`. L'application expose /metrics.
 Sans cluster, `scripts/canary.py --stable <ref@digest> --candidate <ref@digest> --stable-proof <json> --candidate-proof <json> --mode docker --out proof-local/canary` compare deux conteneurs sous charge identique, puis 20% de trafic simulé. Mode JVM disponible si Docker indisponible ; résultat étiqueté simulation.
 
@@ -67,6 +67,23 @@ python3 scripts/tracker.py events
 ```
 CSV attendu : revision,build,digest,status,commit_at,ready_at. Le script export_events.py produit ce CSV à partir du tracker et de Git ; compare_pipeline.py calcule les moyennes à partir du fichier jenkins-runs.json. La mesure prend READY uniquement, durée commit-recette en minutes, fréquence = livraisons / durée de période (jours). Pour la comparaison des pipelines, même SHA, même agent, quatre runs alternés avec BASELINE_REPEAT_TESTS (true/false), sans nouvelle publication, cache Maven préchauffé. Les preuves de la validation indépendante sont dans le dossier preuves joint à l'archive, avec résultats effectivement constatés et limites.
 
-## 6. GitHub
+## 6. Dépôt Git
 
-L'archive contient un bundle Git autonome. Après extraction : `git clone code212-projets-independant.bundle code212-projets` puis `cd code212-projets`. Le bundle comprend main, la branche gitops et les tags de démonstration. Si vous souhaitez publier sur GitHub, créer un dépôt vide, puis `git remote set-url origin <URL-de-votre-dépôt>`, `git push -u origin main`, `git push origin gitops --tags`. Ne jamais pousser vers un dépôt d'un autre groupe.
+Le dépôt contient la branche `main` (code), la branche `gitops` (configuration déployée) et les tags `demo-*` et `recipe-*` des scénarios.
+Les pipelines de validation utilisent une branche dédiée pour rejouer les tags, sans faire échouer `main`.
+
+## 7. Tests et codes de retour de l'API
+
+`mvn -B clean verify` exécute les tests métier, PostgreSQL, HTTP et Pact. Les scripts Python se testent avec :
+```bash
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+| Code | Signification |
+|---|---|
+| 400 | entrée invalide (JSON, SHA, digest, identifiant) |
+| 403 | jeton absent ou rôle non autorisé |
+| 404 / 405 | route ou soumission inconnue / méthode refusée |
+| 409 | règle métier : doublon, transition interdite, digest non attesté |
+| 503 | PostgreSQL indisponible |
+
+Testcontainers 1.21.4 est nécessaire avec Docker Engine 29 et suivants, qui refuse l'ancienne version d'API utilisée par 1.20.4. Pour rejouer les anciens tags `demo-*` sur ces versions, définir `JAVA_TOOL_OPTIONS=-Dapi.version=1.44`.
