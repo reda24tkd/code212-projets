@@ -33,7 +33,7 @@ public final class ProjectsApplication {
         server.createContext("/health", x->{
             long start=System.nanoTime();
             try(x){
-                long delay=Long.parseLong(env("DEMO_DELAY_MS","0")); if(delay>0) Thread.sleep(delay);
+                long delay=Long.parseLong(env("DEMO_DELAY_MS","350")); if(delay>0) Thread.sleep(delay);
                 boolean healthy=store.healthy() && !Boolean.parseBoolean(env("DEMO_UNHEALTHY","false"));
                 respond(x,healthy?200:503,healthy?"ok\n":"unhealthy\n","text/plain");
             } catch(InterruptedException e){Thread.currentThread().interrupt();} finally { observe(System.nanoTime()-start); }
