@@ -1,0 +1,5 @@
+target/
+.env
+proof-local/
+__pycache__/
+*.pyc
