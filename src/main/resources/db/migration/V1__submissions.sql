@@ -19,5 +19,3 @@ CREATE TABLE submission_event (
   kind varchar(30) NOT NULL,
   happened_at timestamptz NOT NULL DEFAULT now()
 );
-
-THIS IS AN INVALID MIGRATION;
