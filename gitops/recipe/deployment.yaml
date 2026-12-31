@@ -5,8 +5,8 @@ metadata:
   labels:
     app: code212-projets
   annotations:
-    code212/commit: "82f09db8bfd99b132315e4736c58c681e0b11670"
-    code212/build: "code212-projets-independant#7"
+    code212/commit: "040fde1ef4599d14a25332d4c23ee3cead53e09b"
+    code212/build: "code212-projets-independant#8"
 spec:
   replicas: 1
   selector:
@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: "127.0.0.1:15000/code212/projets@sha256:ed4013268d19524be879a04ce839d60e0a58542c46b0f1e4c3981672cd54200e"
+          image: "127.0.0.1:15000/code212/projets@sha256:3658e3947eb27080a4cbff973052588ef0b3cfc1a41186ea645a3b6d477a1fbe"
           ports:
             - containerPort: 8080
           envFrom:
@@ -33,9 +33,9 @@ spec:
             - name: BIND_ADDRESS
               value: "0.0.0.0"
             - name: DEMO_DELAY_MS
-              value: "0"
+              value: "350"
             - name: DEMO_UNHEALTHY
-              value: "false"
+              value: "true"
           readinessProbe:
             httpGet:
               path: /health
