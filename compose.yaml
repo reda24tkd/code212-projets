@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16.6
+    environment:
+      POSTGRES_DB: code212
+      POSTGRES_USER: code212
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [code212-pg:/var/lib/postgresql/data]
+  registry:
+    image: registry:2.8.3
+    ports: ["127.0.0.1:5000:5000"]
+    volumes: [code212-registry:/var/lib/registry]
+volumes:
+  code212-pg:
+  code212-registry:
