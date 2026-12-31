@@ -31,7 +31,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: "127.0.0.1:15000/code212/projets@sha256:3658e3947eb27080a4cbff973052588ef0b3cfc1a41186ea645a3b6d477a1fbe"
+          image: "127.0.0.1:15000/code212/projets@sha256:ed4013268d19524be879a04ce839d60e0a58542c46b0f1e4c3981672cd54200e"
           envFrom:
             - secretRef:
                 name: code212-runtime
@@ -39,7 +39,7 @@ spec:
             - name: BIND_ADDRESS
               value: "0.0.0.0"
             - name: DEMO_DELAY_MS
-              value: "350"
+              value: "0"
           ports: [{containerPort: 8080}]
           readinessProbe:
             httpGet: {path: /health, port: 8080}
