@@ -1,23 +1,18 @@
 package ma.uca.code212.projets;
 import org.junit.jupiter.api.*;
-import org.testcontainers.containers.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.*;
 import java.sql.*;
 import java.util.UUID;
 
 class SubmissionStoreTest {
-    static PostgreSQLContainer<?> container;
+    static TestDatabase database;
     static String url,user,password;
     SubmissionStore store;
     String schema;
     static final String A="a".repeat(40), B="b".repeat(40), C="c".repeat(40);
     static final String X="sha256:"+"1".repeat(64), Y="sha256:"+"2".repeat(64);
     @BeforeAll static void database(){
-        url=System.getenv("TEST_DB_URL");
-        if(url==null||url.isBlank()){
-            container=new PostgreSQLContainer<>("postgres:16.6").withDatabaseName("test").withUsername("test").withPassword("test");
-            container.start(); url=container.getJdbcUrl();user=container.getUsername();password=container.getPassword();
-        }else{user=System.getenv().getOrDefault("TEST_DB_USER","code212");password=System.getenv().getOrDefault("TEST_DB_PASSWORD","");}
+        database=new TestDatabase(); url=database.url;user=database.user;password=database.password;
     }
     @BeforeEach void init(){
         schema="test_"+UUID.randomUUID().toString().replace("-","");
@@ -27,7 +22,7 @@ class SubmissionStoreTest {
     @AfterEach void cleanup() throws SQLException {
         if(schema!=null)try(Connection c=DriverManager.getConnection(url,user,password);Statement s=c.createStatement()){s.execute("DROP SCHEMA IF EXISTS "+schema+" CASCADE");}
     }
-    @AfterAll static void close(){if(container!=null)container.stop();}
+    @AfterAll static void close(){if(database!=null)database.close();}
     @Test void versionsDistinctesEtUnicite(){
         var v1=store.submit("alpha",A);var v2=store.submit("alpha",B);
         assertNotEquals(v1.id(),v2.id());

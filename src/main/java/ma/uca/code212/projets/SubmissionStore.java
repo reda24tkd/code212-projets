@@ -38,7 +38,7 @@ public final class SubmissionStore {
             catch(RuntimeException | SQLException e) { c.rollback(); throw e; }
         } catch(SQLException e) {
             if("23505".equals(e.getSQLState())) throw new IllegalStateException("révision déjà soumise",e);
-            throw new IllegalStateException("erreur PostgreSQL",e);
+            throw new StorageException("stockage indisponible",e);
         }
     }
     private static int sql(Connection c,String text,Object... values) throws SQLException {
