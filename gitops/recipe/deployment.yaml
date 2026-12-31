@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: code212-projets
+  labels:
+    app: code212-projets
+  annotations:
+    code212/commit: "82f09db8bfd99b132315e4736c58c681e0b11670"
+    code212/build: "code212-projets-independant#7"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: code212-projets
+  template:
+    metadata:
+      labels:
+        app: code212-projets
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+        - name: app
+          image: "127.0.0.1:15000/code212/projets@sha256:ed4013268d19524be879a04ce839d60e0a58542c46b0f1e4c3981672cd54200e"
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: code212-runtime
+          env:
+            - name: BIND_ADDRESS
+              value: "0.0.0.0"
+            - name: DEMO_DELAY_MS
+              value: "0"
+            - name: DEMO_UNHEALTHY
+              value: "false"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 3
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: code212-projets
+spec:
+  selector:
+    app: code212-projets
+  ports:
+    - port: 8080
+      targetPort: 8080
