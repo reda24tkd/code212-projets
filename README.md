@@ -34,7 +34,7 @@ Sans Docker, les tests PostgreSQL peuvent être exécutés sur une instance éph
 ```bash
 python3 scripts/tracker.py submit --project code212 --commit "$(git rev-parse HEAD)"
 ```
-3. Build with Parameters : SUBMISSION_ID = ID retourné, CI_CREDENTIAL_ID = secret text de CI ; PUBLISH_IMAGE = true pour les révisions à publier, IMAGE_REPO = localhost:5000/code212/projets (adapter l'adresse). IMAGE_MODE=docker. Le job enregistre son vrai nom + numéro, publie JUnit même sur échec et refuse publication si Maven ou Pact échoue.
+3. Build with Parameters : SUBMISSION_ID = ID retourné, CI_CREDENTIAL_ID = secret text de CI ; PUBLISH_IMAGE = true pour les révisions à publier, IMAGE_REPO = localhost:5000/code212/projets (adapter l'adresse). IMAGE_MODE=docker. Ne pas utiliser Maven en mode hors ligne (-o), car CycloneDX ignore alors la génération du SBOM. Le job enregistre son vrai nom + numéro, publie JUnit même sur échec et refuse publication si Maven ou Pact échoue.
 4. Consulter les tags `demo-v1`, `demo-migration-ok`, `demo-pact-rouge`, `demo-v2`, `demo-v3`. V1 a une migration volontairement invalide ; le tag migration-ok rétablit le SQL ; pact-rouge retire commit du fournisseur ; V2 restaure le champ ; V3 est la candidate. Ces tags sont des versions de démonstration, main contient le code réparé.
 5. Télécharger target/provenance.json et target/bom.json du job validé. Vérifier le digest (crane) contre le manifeste du job de confiance avant approbation :
 ```bash

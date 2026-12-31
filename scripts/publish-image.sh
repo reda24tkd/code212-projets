@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${IMAGE_REPO:?registre/repo requis}" "${GIT_COMMIT:?commit requis}" "${CI_BUILD:?build requis}"
+test -s target/code212-projets-1.0.0.jar || { echo "JAR absent" >&2; exit 1; }
+test -s target/bom.json || { echo "SBOM absent : exécuter Maven verify en mode en ligne" >&2; exit 1; }
 ref="$IMAGE_REPO:$GIT_COMMIT"
 case "${IMAGE_MODE:-docker}" in
 docker)
