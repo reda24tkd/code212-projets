@@ -1,6 +1,6 @@
 pipeline {
     agent any
-    options { skipDefaultCheckout(); disableConcurrentBuilds(); timestamps() }
+    options { skipDefaultCheckout(); disableConcurrentBuilds() }
     parameters {
         booleanParam(name: 'BASELINE_REPEAT_TESTS', defaultValue: false, description: 'Ancienne méthode : test, puis clean verify')
         string(name: 'SUBMISSION_ID', defaultValue: '', description: 'ID soumis, vide = CI seule')
