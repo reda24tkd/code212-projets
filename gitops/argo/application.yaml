@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: REPLACE_WITH_YOUR_GIT_URL
+    repoURL: https://github.com/reda24tkd/code212-projets.git
     targetRevision: gitops
     path: gitops/recipe
   destination:
