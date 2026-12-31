@@ -36,15 +36,8 @@ public final class ProjectsApplication {
     /** Démarre l'API ; tokens fournit le jeton attendu pour chaque rôle, le port 0 choisit un port libre. */
     static HttpServer start(SubmissionStore store,String bind,int port,UnaryOperator<String> tokens) throws java.io.IOException {
         HttpServer server=HttpServer.create(new InetSocketAddress(bind,port),0);
-        server.createContext("/health", x->{
-            long start=System.nanoTime();
-            try(x){
-                long delay=Long.parseLong(env("DEMO_DELAY_MS","0")); if(delay>0) Thread.sleep(delay);
-                boolean healthy=store.healthy() && !Boolean.parseBoolean(env("DEMO_UNHEALTHY","false"));
-                respond(x,healthy?200:503,healthy?"ok\n":"unhealthy\n","text/plain");
-            } catch(InterruptedException e){Thread.currentThread().interrupt();} finally { observe(System.nanoTime()-start); }
-        });
-        server.createContext("/metrics",x->{try(x){respond(x,200,metrics(),"text/plain");}});
+        server.createContext("/health",x->handle(x,()->health(store,x)));
+        server.createContext("/metrics",x->handle(x,()->{exactGet(x,"/metrics");respond(x,200,metrics(),"text/plain");}));
         server.createContext("/submissions", x->handle(x,()->submissions(store,x,tokens)));
         server.createContext("/events",x->handle(x,()->events(store,x)));
         server.setExecutor(Executors.newFixedThreadPool(8)); server.start();
@@ -69,14 +62,28 @@ public final class ProjectsApplication {
             try { route.run(); }
             catch(SecurityException e){json(x,403,Map.of("error",e.getMessage()));}
             catch(NoSuchElementException e){json(x,404,Map.of("error",e.getMessage()));}
+            catch(UnsupportedOperationException e){json(x,405,Map.of("error",e.getMessage()));}
             catch(StorageException e){json(x,503,Map.of("error",e.getMessage()));}
             catch(IllegalStateException e){json(x,409,Map.of("error",e.getMessage()));}
             catch(IllegalArgumentException|com.fasterxml.jackson.core.JsonProcessingException e){json(x,400,Map.of("error","entrée invalide : "+e.getMessage()));}
         }
     }
+    /** createContext accepte tout préfixe : on exige ici le chemin exact et la méthode GET. */
+    static void exactGet(HttpExchange x,String route) {
+        if(!x.getRequestURI().getPath().equals(route))throw new NoSuchElementException("route inconnue");
+        if(!x.getRequestMethod().equals("GET"))throw new UnsupportedOperationException("GET requis");
+    }
+    static void health(SubmissionStore store,HttpExchange x) throws java.io.IOException {
+        exactGet(x,"/health");
+        long start=System.nanoTime();
+        try{
+            long delay=Long.parseLong(env("DEMO_DELAY_MS","0")); if(delay>0) Thread.sleep(delay);
+            boolean healthy=store.healthy() && !Boolean.parseBoolean(env("DEMO_UNHEALTHY","false"));
+            respond(x,healthy?200:503,healthy?"ok\n":"unhealthy\n","text/plain");
+        } catch(InterruptedException e){Thread.currentThread().interrupt();} finally { observe(System.nanoTime()-start); }
+    }
     static void events(SubmissionStore store,HttpExchange x) throws java.io.IOException {
-        if(!x.getRequestURI().getPath().equals("/events"))throw new NoSuchElementException("route inconnue");
-        if(!x.getRequestMethod().equals("GET")){json(x,405,Map.of("error","GET requis"));return;}
+        exactGet(x,"/events");
         json(x,200,store.events());
     }
     static void submissions(SubmissionStore store,HttpExchange x,UnaryOperator<String> tokens) throws java.io.IOException {

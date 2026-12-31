@@ -38,6 +38,8 @@ public final class SubmissionStore {
             catch(RuntimeException | SQLException e) { c.rollback(); throw e; }
         } catch(SQLException e) {
             if("23505".equals(e.getSQLState())) throw new IllegalStateException("révision déjà soumise",e);
+            // Classe SQL 22 : donnée refusée par PostgreSQL (caractère nul, par exemple), pas une panne.
+            if(e.getSQLState()!=null && e.getSQLState().startsWith("22")) throw new IllegalArgumentException("donnée refusée",e);
             throw new StorageException("stockage indisponible",e);
         }
     }

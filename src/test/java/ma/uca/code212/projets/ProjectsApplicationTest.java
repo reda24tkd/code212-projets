@@ -75,6 +75,11 @@ class ProjectsApplicationTest {
         expect(404,call("GET","/submissions/999",null,null));
         expect(404,call("GET","/submissionsX",null,null));
         expect(404,call("GET","/eventsX",null,null));
+        expect(404,call("GET","/healthX",null,null));
+        expect(404,call("GET","/metrics/x",null,null));
+        expect(405,call("POST","/health",null,"{}"));
+        // Caractère nul : refusé par PostgreSQL, erreur du client et non panne.
+        expect(400,call("POST","/submissions","TEAM_TOKEN","{\"project\":\"a\\u0000b\",\"commit\":\""+SHA+"\"}"));
         expect(405,call("DELETE","/submissions",null,null));
         expect(405,call("POST","/events",null,"{}"));
     }
