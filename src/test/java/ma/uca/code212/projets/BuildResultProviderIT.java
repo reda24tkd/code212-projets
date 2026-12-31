@@ -17,7 +17,7 @@ class BuildResultProviderIT {
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/build-result", x->{
             try(x){
-                String body="{\"buildNumber\":\"42\",\"passed\":true}";
+                String body="{\"commit\":\""+"a".repeat(40)+"\",\"buildNumber\":\"42\",\"passed\":true}";
                 byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
                 x.getResponseHeaders().set("Content-Type","application/json");
                 x.sendResponseHeaders(200,bytes.length);x.getResponseBody().write(bytes);
