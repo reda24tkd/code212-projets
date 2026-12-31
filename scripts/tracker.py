@@ -7,7 +7,10 @@ def call(action, ident=None, **data):
     path='/events' if action=='events' else '/submissions'+(f'/{ident}' if ident else '')+(f'/{action}' if action in ROLES and action!='submit' else '')
     method='POST' if action in ROLES else 'GET'
     headers={'Content-Type':'application/json'}
-    if action in ROLES: headers['Authorization']='Bearer '+os.environ[ROLES[action]]
+    if action in ROLES:
+        token=os.environ.get(ROLES[action])
+        if not token: raise SystemExit(f'Variable {ROLES[action]} requise pour {action}')
+        headers['Authorization']='Bearer '+token
     req=urllib.request.Request(root+path, data=json.dumps(data).encode() if method=='POST' else None,headers=headers,method=method)
     with urllib.request.urlopen(req,timeout=10) as r:return json.load(r)
 def main():
@@ -19,4 +22,5 @@ def main():
     payload={k:v for k,v in {'project':a.project,'commit':a.commit,'buildNumber':a.build,'digest':a.digest,'passed':None if a.passed is None else a.passed=='true','healthy':None if a.healthy is None else a.healthy=='true'}.items() if v is not None}
     try: print(json.dumps(call(a.action,a.id,**payload),indent=2,ensure_ascii=False))
     except urllib.error.HTTPError as e: print('HTTP',e.code,e.read().decode(),file=sys.stderr);sys.exit(1)
+    except urllib.error.URLError as e: print('Tracker injoignable :',e.reason,file=sys.stderr);sys.exit(1)
 if __name__=='__main__':main()
