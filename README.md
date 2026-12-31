@@ -62,9 +62,10 @@ Sans cluster, `scripts/canary.py --stable <ref@digest> --candidate <ref@digest> 
 
 ```bash
 python3 scripts/metrics.py examples/events-exemple-reconstitue.csv --start 2026-01-01T00:00:00Z --end 2026-01-02T00:00:00Z
+python3 scripts/export_events.py --out proof-local/events
 python3 scripts/tracker.py events
 ```
-CSV attendu : revision,build,digest,status,commit_at,ready_at. La mesure prend READY uniquement, durée commit-recette en minutes, fréquence = livraisons / durée de période (jours). Pour la comparaison des pipelines, même SHA, même agent, quatre runs alternés avec BASELINE_REPEAT_TESTS (true/false), sans nouvelle publication, cache Maven préchauffé. Les preuves de la validation indépendante sont dans le dossier preuves joint à l'archive, avec résultats effectivement constatés et limites.
+CSV attendu : revision,build,digest,status,commit_at,ready_at. Le script export_events.py produit ce CSV à partir du tracker et de Git ; compare_pipeline.py calcule les moyennes à partir du fichier jenkins-runs.json. La mesure prend READY uniquement, durée commit-recette en minutes, fréquence = livraisons / durée de période (jours). Pour la comparaison des pipelines, même SHA, même agent, quatre runs alternés avec BASELINE_REPEAT_TESTS (true/false), sans nouvelle publication, cache Maven préchauffé. Les preuves de la validation indépendante sont dans le dossier preuves joint à l'archive, avec résultats effectivement constatés et limites.
 
 ## 6. GitHub
 
