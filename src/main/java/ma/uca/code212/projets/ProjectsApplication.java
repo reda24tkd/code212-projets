@@ -7,9 +7,23 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.LongAdder;
 
 public final class ProjectsApplication {
     static final ObjectMapper JSON=new ObjectMapper();
+    static final double[] BOUNDS={0.005,0.01,0.025,0.05,0.1,0.2,0.5,1,2,5};
+    static final LongAdder[] BUCKETS=new LongAdder[BOUNDS.length];
+    static final LongAdder COUNT=new LongAdder(), NANOS=new LongAdder();
+    static { Arrays.setAll(BUCKETS,i->new LongAdder()); }
+    static void observe(long nanos){
+        COUNT.increment(); NANOS.add(nanos);
+        for(int i=0;i<BOUNDS.length;i++)if(nanos/1e9<=BOUNDS[i])BUCKETS[i].increment();
+    }
+    static String metrics(){
+        StringBuilder b=new StringBuilder("# TYPE code212_health_seconds histogram\n");
+        for(int i=0;i<BOUNDS.length;i++)b.append("code212_health_seconds_bucket{le=\"").append(BOUNDS[i]).append("\"} ").append(BUCKETS[i].sum()).append("\n");
+        return b.append("code212_health_seconds_bucket{le=\"+Inf\"} ").append(COUNT.sum()).append("\ncode212_health_seconds_count ").append(COUNT.sum()).append("\ncode212_health_seconds_sum ").append(NANOS.sum()/1e9).append("\n").toString();
+    }
     static String env(String key,String fallback){ return System.getenv().getOrDefault(key,fallback); }
     public static void main(String[] args) throws Exception {
         int port=args.length==0?Integer.parseInt(env("PORT","8080")):Integer.parseInt(args[0]);
@@ -17,12 +31,14 @@ public final class ProjectsApplication {
         store.migrate();
         HttpServer server=HttpServer.create(new InetSocketAddress(env("BIND_ADDRESS","127.0.0.1"),port),0);
         server.createContext("/health", x->{
+            long start=System.nanoTime();
             try(x){
                 long delay=Long.parseLong(env("DEMO_DELAY_MS","0")); if(delay>0) Thread.sleep(delay);
                 boolean healthy=store.healthy() && !Boolean.parseBoolean(env("DEMO_UNHEALTHY","false"));
                 respond(x,healthy?200:503,healthy?"ok\n":"unhealthy\n","text/plain");
-            } catch(InterruptedException e){Thread.currentThread().interrupt();}
+            } catch(InterruptedException e){Thread.currentThread().interrupt();} finally { observe(System.nanoTime()-start); }
         });
+        server.createContext("/metrics",x->{try(x){respond(x,200,metrics(),"text/plain");}});
         server.createContext("/submissions", x->handle(store,x));
         server.createContext("/events",x->{try(x){if(!x.getRequestMethod().equals("GET")){json(x,405,Map.of("error","GET requis"));return;} json(x,200,store.events());}});
         server.setExecutor(Executors.newFixedThreadPool(8)); server.start();
